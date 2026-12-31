@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 export async function GET(request) {
-  const { searchParams } = new URL(request.url);
+  const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
 
   if (!code) {
@@ -11,8 +11,15 @@ export async function GET(request) {
     );
   }
 
-  return NextResponse.json({
-    ok: true,
-    message: 'Discord-Code empfangen. Im nächsten Schritt tauschen wir ihn serverseitig gegen ein Token aus.',
+  const response = NextResponse.redirect(`${origin}/?auth=success`);
+
+  response.cookies.set('pcs_oauth_code', code, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 60 * 15,
   });
+
+  return response;
 }
