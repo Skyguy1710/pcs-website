@@ -118,6 +118,7 @@ export default function TeamlistPage() {
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [presences, setPresences] = useState({});
+  const [avatars, setAvatars] = useState({});
 
   useEffect(() => {
     let active = true;
@@ -125,8 +126,9 @@ export default function TeamlistPage() {
       try {
         const res = await fetch('/api/discord-stats', { cache: 'no-store' });
         const data = await res.json();
-        if (active && data?.ok && data.stats?.presences) {
-          setPresences(data.stats.presences);
+        if (active && data?.ok && data.stats) {
+          setPresences(data.stats.presences || {});
+          setAvatars(data.stats.avatars || {});
         }
       } catch {
         // Fallback-Status bleibt erhalten
@@ -258,6 +260,8 @@ export default function TeamlistPage() {
         >
           {filtered.map((m) => {
             const status = presences[m.discordId] || m.fallbackStatus || 'offline';
+            const avatarUrl = avatars[m.discordId];
+
             return (
               <article
                 key={m.id}
@@ -277,24 +281,41 @@ export default function TeamlistPage() {
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
                     <div style={{ position: 'relative', flexShrink: 0 }}>
-                      <div
-                        style={{
-                          width: 54,
-                          height: 54,
-                          borderRadius: 14,
-                          background: m.avatarBg,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: 18,
-                          fontWeight: 800,
-                          color: '#fff',
-                          border: '1px solid rgba(255,255,255,0.15)',
-                          boxShadow: '0 8px 20px rgba(0,0,0,0.35)',
-                        }}
-                      >
-                        {m.initials}
-                      </div>
+                      {avatarUrl ? (
+                        <img
+                          src={avatarUrl}
+                          alt={m.name}
+                          width={54}
+                          height={54}
+                          style={{
+                            width: 54,
+                            height: 54,
+                            borderRadius: 14,
+                            objectFit: 'cover',
+                            border: '1px solid rgba(255,255,255,0.15)',
+                            boxShadow: '0 8px 20px rgba(0,0,0,0.35)',
+                          }}
+                        />
+                      ) : (
+                        <div
+                          style={{
+                            width: 54,
+                            height: 54,
+                            borderRadius: 14,
+                            background: m.avatarBg,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: 18,
+                            fontWeight: 800,
+                            color: '#fff',
+                            border: '1px solid rgba(255,255,255,0.15)',
+                            boxShadow: '0 8px 20px rgba(0,0,0,0.35)',
+                          }}
+                        >
+                          {m.initials}
+                        </div>
+                      )}
                       <span
                         title={`Status: ${STATUS_LABELS[status] || 'Offline'}`}
                         style={{
