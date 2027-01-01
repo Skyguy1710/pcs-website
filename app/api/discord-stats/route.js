@@ -10,12 +10,15 @@ if (!globalForStats.__pcsStats) {
     staffOnline: 4,
     openApplications: 3,
     lastSyncAt: null,
+    presences: {},
   };
 }
 
 if (!Array.isArray(globalForStats.__pcsDiscordFeed)) {
   globalForStats.__pcsDiscordFeed = [];
 }
+
+const VALID_STATUSES = new Set(['online', 'idle', 'dnd', 'offline']);
 
 export async function GET() {
   const feed = globalForStats.__pcsDiscordFeed;
@@ -47,6 +50,15 @@ export async function POST(request) {
   }
 
   const prev = globalForStats.__pcsStats;
+  const nextPresences = { ...(prev.presences || {}) };
+
+  if (body.presences && typeof body.presences === 'object') {
+    for (const [id, status] of Object.entries(body.presences)) {
+      if (VALID_STATUSES.has(status)) {
+        nextPresences[String(id)] = status;
+      }
+    }
+  }
 
   globalForStats.__pcsStats = {
     staffTotal: Number.isFinite(Number(body.staffTotal))
@@ -59,6 +71,7 @@ export async function POST(request) {
       ? Number(body.openApplications)
       : prev.openApplications,
     lastSyncAt: new Date().toISOString(),
+    presences: nextPresences,
   };
 
   return NextResponse.json({ ok: true, stats: globalForStats.__pcsStats });
