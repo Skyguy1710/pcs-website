@@ -7,7 +7,7 @@ export default function DashboardPage() {
   const [stats, setStats] = useState({
     staffTotal: 4,
     staffOnline: 4,
-    openApplications: 3,
+    openPositions: 0,
     lastSyncAt: null,
   });
   const [latest, setLatest] = useState(null);
@@ -19,8 +19,13 @@ export default function DashboardPage() {
         const res = await fetch('/api/discord-stats', { cache: 'no-store' });
         const data = await res.json();
         if (active && data.ok) {
-          setStats(data.stats);
-          setLatest(data.latestAnnouncement);
+          setStats({
+            staffTotal: data.stats?.staffTotal ?? 4,
+            staffOnline: data.stats?.staffOnline ?? 4,
+            openPositions: data.stats?.openPositions ?? 0,
+            lastSyncAt: data.stats?.lastSyncAt ?? null,
+          });
+          setLatest(data.latestAnnouncement || null);
         }
       } catch {
         // Fallback bleibt aktiv
@@ -89,7 +94,6 @@ export default function DashboardPage() {
         </Link>
       </div>
 
-      {/* Stats */}
       <div
         style={{
           display: 'grid',
@@ -112,11 +116,11 @@ export default function DashboardPage() {
 
         <div style={cardStyle}>
           <div style={{ fontSize: 11, color: '#a1a1aa', letterSpacing: 1.2, textTransform: 'uppercase' }}>
-            Offene Bewerbungen
+            Offene Stellen
           </div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 8 }}>
-            <span style={{ fontSize: 30, fontWeight: 800 }}>{stats.openApplications}</span>
-            <span style={{ fontSize: 13, color: '#fbbf24', fontWeight: 600 }}>In Prüfung</span>
+            <span style={{ fontSize: 30, fontWeight: 800 }}>{stats.openPositions ?? 0}</span>
+            <span style={{ fontSize: 13, color: '#a1a1aa', fontWeight: 600 }}>Aktuell keine</span>
           </div>
         </div>
 
@@ -132,7 +136,6 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Bereiche entdecken */}
       <div
         style={{
           fontSize: 12,
@@ -195,22 +198,21 @@ export default function DashboardPage() {
                 fontSize: 11,
                 padding: '3px 9px',
                 borderRadius: 999,
-                color: '#fbbf24',
-                background: 'rgba(245,158,11,0.14)',
-                border: '1px solid rgba(245,158,11,0.3)',
+                color: '#a1a1aa',
+                background: 'rgba(255,255,255,0.06)',
+                border: '1px solid rgba(255,255,255,0.12)',
               }}
             >
-              {stats.openApplications} Offen
+              {stats.openPositions ?? 0} Offen
             </span>
           </div>
           <p style={{ margin: '0 0 18px', color: '#a1a1aa', fontSize: 14 }}>
-            Status und Übersicht zu offenen und eingereichten Bewerbungen.
+            Status und Übersicht zu offenen Stellen und eingereichten Bewerbungen.
           </p>
           <span style={{ color: '#818cf8', fontSize: 13, fontWeight: 600 }}>Bewerbungen öffnen →</span>
         </Link>
       </div>
 
-      {/* Vorschau letzte Ankündigung */}
       <div
         style={{
           ...cardStyle,
