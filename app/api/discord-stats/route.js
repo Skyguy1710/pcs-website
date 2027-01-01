@@ -8,9 +8,10 @@ if (!globalForStats.__pcsStats) {
   globalForStats.__pcsStats = {
     staffTotal: 4,
     staffOnline: 4,
-    openApplications: 3,
+    openPositions: 0,
     lastSyncAt: null,
     presences: {},
+    avatars: {},
   };
 }
 
@@ -51,6 +52,7 @@ export async function POST(request) {
 
   const prev = globalForStats.__pcsStats;
   const nextPresences = { ...(prev.presences || {}) };
+  const nextAvatars = { ...(prev.avatars || {}) };
 
   if (body.presences && typeof body.presences === 'object') {
     for (const [id, status] of Object.entries(body.presences)) {
@@ -60,6 +62,16 @@ export async function POST(request) {
     }
   }
 
+  if (body.avatars && typeof body.avatars === 'object') {
+    for (const [id, url] of Object.entries(body.avatars)) {
+      if (typeof url === 'string' && url.startsWith('https://cdn.discordapp.com/')) {
+        nextAvatars[String(id)] = url;
+      }
+    }
+  }
+
+  const rawPositions = body.openPositions ?? body.openApplications;
+
   globalForStats.__pcsStats = {
     staffTotal: Number.isFinite(Number(body.staffTotal))
       ? Number(body.staffTotal)
@@ -67,11 +79,12 @@ export async function POST(request) {
     staffOnline: Number.isFinite(Number(body.staffOnline))
       ? Number(body.staffOnline)
       : prev.staffOnline,
-    openApplications: Number.isFinite(Number(body.openApplications))
-      ? Number(body.openApplications)
-      : prev.openApplications,
+    openPositions: Number.isFinite(Number(rawPositions))
+      ? Number(rawPositions)
+      : prev.openPositions,
     lastSyncAt: new Date().toISOString(),
     presences: nextPresences,
+    avatars: nextAvatars,
   };
 
   return NextResponse.json({ ok: true, stats: globalForStats.__pcsStats });
