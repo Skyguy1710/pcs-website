@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 
+export const dynamic = 'force-dynamic';
+
 const globalForStats = globalThis;
+
 if (!globalForStats.__pcsStats) {
   globalForStats.__pcsStats = {
     staffTotal: 4,
@@ -10,10 +13,16 @@ if (!globalForStats.__pcsStats) {
   };
 }
 
+if (!Array.isArray(globalForStats.__pcsDiscordFeed)) {
+  globalForStats.__pcsDiscordFeed = [];
+}
+
 export async function GET() {
-  const feed = globalForStats.__pcsDiscordFeed || [];
+  const feed = globalForStats.__pcsDiscordFeed;
   const latestAnnouncement =
-    feed.find((m) => m.channelId === '1397866898321838103') || feed[0] || null;
+    feed.find((m) => m && m.channelId === '1397866898321838103') ||
+    feed[0] ||
+    null;
 
   return NextResponse.json({
     ok: true,
@@ -30,16 +39,27 @@ export async function POST(request) {
     return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
   }
 
-  const body = await request.json();
+  let body = {};
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ ok: false, error: 'Invalid JSON' }, { status: 400 });
+  }
+
+  const prev = globalForStats.__pcsStats;
+
   globalForStats.__pcsStats = {
-    staffTotal: Number(body.staffTotal ?? globalForStats.__pcsStats.staffTotal),
-    staffOnline: Number(body.staffOnline ?? globalForStats.__pcsStats.staffOnline),
-    openApplications: Number(
-      body.openApplications ?? globalForStats.__pcsStats.openApplications
-    ),
+    staffTotal: Number.isFinite(Number(body.staffTotal))
+      ? Number(body.staffTotal)
+      : prev.staffTotal,
+    staffOnline: Number.isFinite(Number(body.staffOnline))
+      ? Number(body.staffOnline)
+      : prev.staffOnline,
+    openApplications: Number.isFinite(Number(body.openApplications))
+      ? Number(body.openApplications)
+      : prev.openApplications,
     lastSyncAt: new Date().toISOString(),
   };
 
   return NextResponse.json({ ok: true, stats: globalForStats.__pcsStats });
 }
-v
