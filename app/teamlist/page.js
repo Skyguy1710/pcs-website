@@ -1,14 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const TEAM_MEMBERS = [
   {
     id: 1,
+    discordId: '808699041243725854',
     name: 'Sky',
     initials: 'SK',
     avatarBg: 'linear-gradient(135deg, #f43f5e, #f97316)',
-    status: 'online',
+    fallbackStatus: 'online',
     badge: 'Mitgründer / CTO',
     badgeStyle: {
       background: 'rgba(244, 63, 94, 0.15)',
@@ -24,14 +25,15 @@ const TEAM_MEMBERS = [
       'Lead Developer',
     ],
     bio: 'Visionär und Hauptentwickler hinter PixelCraft Solutions. Verantwortlich für Strategie, Infrastruktur und die komplette technische Leitung.',
-    joined: 'Jan. 2024',
+    joined: 'Seit Gründung',
   },
   {
     id: 2,
+    discordId: '1245262015275073546',
     name: 'Mr.Chill',
     initials: 'MC',
     avatarBg: 'linear-gradient(135deg, #a855f7, #6366f1)',
-    status: 'online',
+    fallbackStatus: 'online',
     badge: 'Mitgründer / CEO',
     badgeStyle: {
       background: 'rgba(168, 85, 247, 0.15)',
@@ -46,14 +48,15 @@ const TEAM_MEMBERS = [
       'Project Lead',
     ],
     bio: 'Co-Founder & CEO. Leitet die operativen Abläufe, Community-Strukturen und koordiniert Projekte bei PixelCraft Solutions.',
-    joined: 'Jan. 2024',
+    joined: 'Seit Gründung',
   },
   {
     id: 3,
+    discordId: '1518575567245672558',
     name: 'Anton',
     initials: 'AN',
     avatarBg: 'linear-gradient(135deg, #06b6d4, #2563eb)',
-    status: 'idle',
+    fallbackStatus: 'idle',
     badge: 'COO / Leitung',
     badgeStyle: {
       background: 'rgba(6, 182, 212, 0.15)',
@@ -68,14 +71,15 @@ const TEAM_MEMBERS = [
       'QA-Tester (Quality Assurance)',
     ],
     bio: 'Unterstützt in der Leitungsebene bei Koordination, Design und Qualitätssicherung.',
-    joined: 'März 2024',
+    joined: '31.12.2026',
   },
   {
     id: 4,
+    discordId: '1376183882021339247',
     name: 'Abdu Malagi',
     initials: 'AM',
     avatarBg: 'linear-gradient(135deg, #10b981, #0d9488)',
-    status: 'online',
+    fallbackStatus: 'online',
     badge: 'Management',
     badgeStyle: {
       background: 'rgba(16, 185, 129, 0.15)',
@@ -85,7 +89,7 @@ const TEAM_MEMBERS = [
     categories: ['management'],
     roles: ['Project Manager', 'Product Manager', 'Kunden'],
     bio: 'Ansprechpartner für die Community, Kundenbetreuung und Projektkoordination bei PixelCraft Solutions.',
-    joined: 'Juni 2024',
+    joined: 'ca. November 2026',
   },
 ];
 
@@ -113,6 +117,28 @@ const STATUS_LABELS = {
 export default function TeamlistPage() {
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [presences, setPresences] = useState({});
+
+  useEffect(() => {
+    let active = true;
+    async function loadPresences() {
+      try {
+        const res = await fetch('/api/discord-stats', { cache: 'no-store' });
+        const data = await res.json();
+        if (active && data?.ok && data.stats?.presences) {
+          setPresences(data.stats.presences);
+        }
+      } catch {
+        // Fallback-Status bleibt erhalten
+      }
+    }
+    loadPresences();
+    const timer = setInterval(loadPresences, 30_000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, []);
 
   const query = search.trim().toLowerCase();
   const filtered = TEAM_MEMBERS.filter((m) => {
@@ -120,6 +146,7 @@ export default function TeamlistPage() {
     const matchesSearch =
       !query ||
       m.name.toLowerCase().includes(query) ||
+      m.discordId.includes(query) ||
       m.badge.toLowerCase().includes(query) ||
       m.bio.toLowerCase().includes(query) ||
       m.roles.some((r) => r.toLowerCase().includes(query));
@@ -163,7 +190,7 @@ export default function TeamlistPage() {
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Mitglied oder Rolle suchen..."
+          placeholder="Mitglied, ID oder Rolle suchen..."
           style={{
             width: 280,
             maxWidth: '100%',
@@ -229,129 +256,137 @@ export default function TeamlistPage() {
             gap: 20,
           }}
         >
-          {filtered.map((m) => (
-            <article
-              key={m.id}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                background: 'rgba(15, 17, 26, 0.65)',
-                backdropFilter: 'blur(16px)',
-                WebkitBackdropFilter: 'blur(16px)',
-                border: '1px solid rgba(255,255,255,0.08)',
-                borderRadius: 16,
-                padding: 22,
-                boxShadow: '0 10px 30px -15px rgba(0,0,0,0.7)',
-              }}
-            >
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
-                  <div style={{ position: 'relative', flexShrink: 0 }}>
-                    <div
-                      style={{
-                        width: 54,
-                        height: 54,
-                        borderRadius: 14,
-                        background: m.avatarBg,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 18,
-                        fontWeight: 800,
-                        color: '#fff',
-                        border: '1px solid rgba(255,255,255,0.15)',
-                        boxShadow: '0 8px 20px rgba(0,0,0,0.35)',
-                      }}
-                    >
-                      {m.initials}
-                    </div>
-                    <span
-                      title={`Status: ${STATUS_LABELS[m.status]}`}
-                      style={{
-                        position: 'absolute',
-                        bottom: -3,
-                        right: -3,
-                        width: 14,
-                        height: 14,
-                        borderRadius: '50%',
-                        background: STATUS_COLORS[m.status],
-                        border: '2px solid #0f111a',
-                      }}
-                    />
-                  </div>
-
-                  <div style={{ minWidth: 0 }}>
-                    <h2
-                      style={{
-                        margin: 0,
-                        fontSize: 19,
-                        fontWeight: 700,
-                        color: '#fff',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
-                      {m.name}
-                    </h2>
-                    <span
-                      style={{
-                        display: 'inline-block',
-                        marginTop: 5,
-                        padding: '2px 8px',
-                        borderRadius: 6,
-                        fontSize: 11,
-                        fontWeight: 600,
-                        ...m.badgeStyle,
-                      }}
-                    >
-                      {m.badge}
-                    </span>
-                  </div>
-                </div>
-
-                <p style={{ margin: '0 0 14px', fontSize: 13, color: '#a1a1aa', lineHeight: 1.55 }}>
-                  {m.bio}
-                </p>
-
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
-                  {m.roles.map((role) => (
-                    <span
-                      key={role}
-                      style={{
-                        fontSize: 11,
-                        padding: '3px 8px',
-                        borderRadius: 6,
-                        background: 'rgba(255,255,255,0.05)',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                        color: '#e4e4e7',
-                      }}
-                    >
-                      {role}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div
+          {filtered.map((m) => {
+            const status = presences[m.discordId] || m.fallbackStatus || 'offline';
+            return (
+              <article
+                key={m.id}
                 style={{
-                  paddingTop: 12,
-                  borderTop: '1px solid rgba(255,255,255,0.06)',
                   display: 'flex',
-                  alignItems: 'center',
+                  flexDirection: 'column',
                   justifyContent: 'space-between',
-                  fontSize: 12,
-                  color: '#71717a',
+                  background: 'rgba(15, 17, 26, 0.65)',
+                  backdropFilter: 'blur(16px)',
+                  WebkitBackdropFilter: 'blur(16px)',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: 16,
+                  padding: 22,
+                  boxShadow: '0 10px 30px -15px rgba(0,0,0,0.7)',
                 }}
               >
-                <span>Dabei seit {m.joined}</span>
-                <span style={{ color: STATUS_COLORS[m.status], fontWeight: 600 }}>
-                  {STATUS_LABELS[m.status]}
-                </span>
-              </div>
-            </article>
-          ))}
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
+                    <div style={{ position: 'relative', flexShrink: 0 }}>
+                      <div
+                        style={{
+                          width: 54,
+                          height: 54,
+                          borderRadius: 14,
+                          background: m.avatarBg,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: 18,
+                          fontWeight: 800,
+                          color: '#fff',
+                          border: '1px solid rgba(255,255,255,0.15)',
+                          boxShadow: '0 8px 20px rgba(0,0,0,0.35)',
+                        }}
+                      >
+                        {m.initials}
+                      </div>
+                      <span
+                        title={`Status: ${STATUS_LABELS[status] || 'Offline'}`}
+                        style={{
+                          position: 'absolute',
+                          bottom: -3,
+                          right: -3,
+                          width: 14,
+                          height: 14,
+                          borderRadius: '50%',
+                          background: STATUS_COLORS[status] || STATUS_COLORS.offline,
+                          border: '2px solid #0f111a',
+                        }}
+                      />
+                    </div>
+
+                    <div style={{ minWidth: 0 }}>
+                      <h2
+                        style={{
+                          margin: 0,
+                          fontSize: 19,
+                          fontWeight: 700,
+                          color: '#fff',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {m.name}
+                      </h2>
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          marginTop: 5,
+                          padding: '2px 8px',
+                          borderRadius: 6,
+                          fontSize: 11,
+                          fontWeight: 600,
+                          ...m.badgeStyle,
+                        }}
+                      >
+                        {m.badge}
+                      </span>
+                    </div>
+                  </div>
+
+                  <p style={{ margin: '0 0 14px', fontSize: 13, color: '#a1a1aa', lineHeight: 1.55 }}>
+                    {m.bio}
+                  </p>
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
+                    {m.roles.map((role) => (
+                      <span
+                        key={role}
+                        style={{
+                          fontSize: 11,
+                          padding: '3px 8px',
+                          borderRadius: 6,
+                          background: 'rgba(255,255,255,0.05)',
+                          border: '1px solid rgba(255,255,255,0.08)',
+                          color: '#e4e4e7',
+                        }}
+                      >
+                        {role}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    paddingTop: 12,
+                    borderTop: '1px solid rgba(255,255,255,0.06)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    fontSize: 12,
+                    color: '#71717a',
+                  }}
+                >
+                  <span>Dabei: {m.joined}</span>
+                  <span
+                    style={{
+                      color: STATUS_COLORS[status] || STATUS_COLORS.offline,
+                      fontWeight: 600,
+                    }}
+                  >
+                    {STATUS_LABELS[status] || 'Offline'}
+                  </span>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
     </section>
