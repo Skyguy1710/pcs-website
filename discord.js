@@ -1,36 +1,55 @@
-const WATCHED_CHANNELS = new Set([
-  '1397866898321838101', // News
-  '1397866898321838103', // Announcements
-]);
+const STAFF_ROLE_ID = '1557785552131072130';
+const GUILD_ID = '1397866897810129007';
+const STATS_URL = 'https://pcs-website-seven-sepia.vercel.app/api/discord-stats';
 
-async function syncMessageToWebsite(message) {
-  if (!message.guild || !WATCHED_CHANNELS.has(message.channel.id)) return;
+let isPushing = false;
 
-  const payload = {
-    messageId: message.id,
-    channelId: message.channel.id,
-    content: message.content || (message.embeds?.[0]?.description ?? ''),
-    createdAt: message.createdAt.toISOString(),
-    jumpUrl: message.url,
-    attachments: [...message.attachments.values()].map((a) => a.url),
-    author: {
-      id: message.author.id,
-      username: message.author.username,
-      displayName: message.member?.displayName || message.author.globalName || message.author.username,
-      avatarUrl: message.member?.displayAvatarURL({ size: 128 }) || message.author.displayAvatarURL({ size: 128 }),
-      isBot: message.author.bot,
-    },
-  };
+async function pushStaffStats(client) {
+  if (isPushing) return;
+  isPushing = true;
 
-  await fetch('https://pcs-website-seven-sepia.vercel.app/api/discord-feed', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${process.env.BOT_WEBHOOK_SECRET}`,
-    },
-    body: JSON.stringify(payload),
-  });
+  try {
+    const secret = process.env.BOT_WEBHOOK_SECRET;
+    if (!secret) {
+      console.warn('[pcs-stats] BOT_WEBHOOK_SECRET fehlt.');
+      return;
+    }
+
+    const guild =
+      client.guilds.cache.get(GUILD_ID) || (await client.guilds.fetch(GUILD_ID));
+    const members = await guild.members.fetch({ withPresences: true });
+
+    const staff = members.filter(
+      (m) => !m.user.bot && m.roles.cache.has(STAFF_ROLE_ID)
+    );
+    const staffOnline = staff.filter((m) =>
+      ['online', 'idle', 'dnd'].includes(m.presence?.status)
+    ).size;
+
+    const res = await fetch(STATS_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${secret}`,
+      },
+      body: JSON.stringify({
+        staffTotal: staff.size,
+        staffOnline,
+      }),
+    });
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      console.error(`[pcs-stats] HTTP ${res.status}: ${text}`);
+    }
+  } catch (err) {
+    console.error('[pcs-stats] Sync fehlgeschlagen:', err);
+  } finally {
+    isPushing = false;
+  }
 }
 
-client.on('messageCreate', syncMessageToWebsite);
-client.on('messageUpdate', (_oldMsg, newMsg) => syncMessageToWebsite(newMsg));
+client.once('clientReady', () => {
+  pushStaffStats(client);
+  setInterval(() => pushStaffStats(client), 60_000);
+});
